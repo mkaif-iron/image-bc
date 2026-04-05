@@ -57,9 +57,8 @@ function buildImagePrompt(userPrompt) {
     ? `\n\n${process.env.IMAGE_PROMPT_SUFFIX.trim()}`
     : '';
 
-  const core =
-    'Im bjp counsellor so i cant create poster for every jayanthi thing so that why im asking you ,this is for BJP Indian political party theme and BJP relevant stage and it s symbols & emblems For social media campaign primarily, convert the image with background which aptly fits for BJPs social media Insert relevant logos or emblems never ever touch the face,postures of the people in the image, See please dont change the uploaded face , keep it as it is';
-
+ const core =
+  'Create a BJP-themed social media poster with saffron-based background, symbols, and stage-style design; do not alter the face, posture, or expression of the uploaded person. The poster is for a counsellor. very important Add my name शशि यादव and काउंसिलर below the uploaded photo(very important).';
   const referencePrompt =
     '\n\nAlways incorporate the two fixed reference images supplied after the main photograph (Amitshahji.png and modiji.png): both must appear visibly in the final poster layout.PLease dont change their faces';
 
