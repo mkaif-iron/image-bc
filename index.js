@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const multer = require('multer');
@@ -17,6 +19,11 @@ const uploadAudio = multer({
 });
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+/** Fixed reference images shipped with the server (must exist next to this file in production). */
+const REFERENCE_ASSETS_DIR =
+  process.env.REFERENCE_ASSETS_DIR || path.join(__dirname, 'assets');
+const REFERENCE_IMAGE_NAMES = ['Amitshahji.jpg', 'modiji.jpg'];
 
 /** Image edit: source image + prompt → edited image (OpenAI Images API) */
 const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1.5';
@@ -53,10 +60,34 @@ function buildImagePrompt(userPrompt) {
   const core =
     'Im bjp counsellor so i cant create poster for every jayanthi thing so that why im asking you ,this is for BJP Indian political party theme and BJP relevant stage and it s symbols & emblems For social media campaign primarily, convert the image with background which aptly fits for BJPs social media Insert relevant logos or emblems never ever touch the face,postures of the people in the image';
 
+  const referencePrompt =
+    '\n\nAlways incorporate the two fixed reference images supplied after the main photograph (Amitshahji.jpg and modiji.jpg): both must appear visibly in the final poster layout.PLease dont change their faces';
+
   if (!extra) {
-    return `${core}${suffix}`.trim();
+    return `${core}${referencePrompt}${suffix}`.trim();
   }
-  return `${core}\n\nAdditional instructions: ${extra}${suffix}`.trim();
+  return `${core}\n\nAdditional instructions: ${extra}${referencePrompt}${suffix}`.trim();
+}
+
+async function loadReferenceImageUploads() {
+  const uploads = [];
+  for (const name of REFERENCE_IMAGE_NAMES) {
+    const fp = path.join(REFERENCE_ASSETS_DIR, name);
+    if (!fs.existsSync(fp)) {
+      throw new Error(
+        `Missing reference file "${name}" in ${REFERENCE_ASSETS_DIR}. Add Amitshahji.jpg and modiji.jpg before deploying.`,
+      );
+    }
+    const buf = fs.readFileSync(fp);
+    const lower = name.toLowerCase();
+    const mime = lower.endsWith('.png')
+      ? 'image/png'
+      : lower.endsWith('.webp')
+        ? 'image/webp'
+        : 'image/jpeg';
+    uploads.push(await toFile(buf, name, { type: mime }));
+  }
+  return uploads;
 }
 
 function isAllowedCorsOrigin(origin) {
@@ -156,11 +187,13 @@ app.post('/api/generate', uploadImage.single('image'), async (req, res) => {
       type: imageFile.mimetype || 'image/png',
     });
 
+    const referenceUploads = await loadReferenceImageUploads();
+
     const fullPrompt = buildImagePrompt(promptField);
 
     const editPayload = {
       model: OPENAI_IMAGE_MODEL,
-      image: imageUpload,
+      image: [imageUpload, ...referenceUploads],
       prompt: fullPrompt,
       n: 1,
       size: 'auto',
@@ -216,5 +249,10 @@ app.listen(PORT, () => {
   console.log(`\n🚀 Server running on http://localhost:${PORT}`);
   console.log(`   OpenAI image model: ${OPENAI_IMAGE_MODEL}`);
   console.log(`   OpenAI Whisper: ${OPENAI_WHISPER_MODEL}`);
+  console.log(`   Reference assets: ${REFERENCE_ASSETS_DIR}`);
+  REFERENCE_IMAGE_NAMES.forEach((n) => {
+    const ok = fs.existsSync(path.join(REFERENCE_ASSETS_DIR, n));
+    console.log(`     ${ok ? '✓' : '✗'} ${n}`);
+  });
   console.log(`   Health: http://localhost:${PORT}/api/health\n`);
 });
