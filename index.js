@@ -23,7 +23,7 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 /** Fixed reference images shipped with the server (must exist next to this file in production). */
 const REFERENCE_ASSETS_DIR =
   process.env.REFERENCE_ASSETS_DIR || path.join(__dirname, 'assets');
-const REFERENCE_IMAGE_NAMES = ['Amitshahji.jpg', 'modiji.jpg'];
+const REFERENCE_IMAGE_NAMES = ['Amitshahji.png', 'modiji.png'];
 
 /** Image edit: source image + prompt → edited image (OpenAI Images API) */
 const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1.5';
@@ -61,7 +61,7 @@ function buildImagePrompt(userPrompt) {
     'Im bjp counsellor so i cant create poster for every jayanthi thing so that why im asking you ,this is for BJP Indian political party theme and BJP relevant stage and it s symbols & emblems For social media campaign primarily, convert the image with background which aptly fits for BJPs social media Insert relevant logos or emblems never ever touch the face,postures of the people in the image, See please dont change the uploaded face , keep it as it is';
 
   const referencePrompt =
-    '\n\nAlways incorporate the two fixed reference images supplied after the main photograph (Amitshahji.jpg and modiji.jpg): both must appear visibly in the final poster layout.PLease dont change their faces';
+    '\n\nAlways incorporate the two fixed reference images supplied after the main photograph (Amitshahji.png and modiji.png): both must appear visibly in the final poster layout.PLease dont change their faces';
 
   if (!extra) {
     return `${core}${referencePrompt}${suffix}`.trim();
@@ -75,7 +75,7 @@ async function loadReferenceImageUploads() {
     const fp = path.join(REFERENCE_ASSETS_DIR, name);
     if (!fs.existsSync(fp)) {
       throw new Error(
-        `Missing reference file "${name}" in ${REFERENCE_ASSETS_DIR}. Add Amitshahji.jpg and modiji.jpg before deploying.`,
+        `Missing reference file "${name}" in ${REFERENCE_ASSETS_DIR}. Add Amitshahji.png and modiji.png before deploying.`,
       );
     }
     const buf = fs.readFileSync(fp);
